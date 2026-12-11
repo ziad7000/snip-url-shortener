@@ -61,6 +61,17 @@ This document records non-obvious technical decisions, their context, and the tr
 - `links(user_id, created_at)` **composite index**: satisfies the default dashboard query (`WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`) via an index scan without sorting all of a user's rows.
 - `clicks(link_id, clicked_at)` **composite index** (added in Milestone 5): satisfies time-bounded analytics queries (`WHERE link_id = ? AND clicked_at >= ? AND clicked_at < ?`) using an index range scan on a single link's click history.
 
+Verified via `EXPLAIN` after load testing (~42k click rows):
+
+```text
+HashAggregate  (cost=1066.14..1097.38 rows=2083 width=16)
+  Group Key: date_trunc('day'::text, (clicked_at AT TIME ZONE 'UTC'::text))
+  ->  Bitmap Heap Scan on clicks  (cost=61.65..1055.72 rows=2083 width=8)
+        Recheck Cond: ((link_id = 1) AND (clicked_at >= (now() - '30 days'::interval)))
+        ->  Bitmap Index Scan on ix_clicks_link_id_clicked_at  (cost=0.00..61.12 rows=2083 width=0)
+              Index Cond: ((link_id = 1) AND (clicked_at >= (now() - '30 days'::interval)))
+```
+
 **Trade-offs:** Each secondary index adds a small write cost on inserts/updates, which is negligible compared to the read amplification on dashboards and analytics queries.
 
 ---
