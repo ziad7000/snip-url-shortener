@@ -65,3 +65,6 @@ testpaths = ["tests"]
 filterwarnings = [
     "ignore::DeprecationWarning:testcontainers.*",
 ]
+
+[tool.coverage.run]
+concurrency = ["greenlet", "thread"]
