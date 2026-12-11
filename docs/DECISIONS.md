@@ -94,6 +94,21 @@ This document records non-obvious technical decisions, their context, and the tr
 
 **Trade-offs:** Consumer-group at-least-once delivery combined with `UNIQUE(event_id)` + `ON CONFLICT DO NOTHING` gives effectively exactly-once counting even under retries or worker crashes, at the cost of a slightly wider unique index on `clicks(event_id)`.
 
+---
+
+## ADR-008: Rate Limiting — Atomic Sliding-Window Counter in Redis Lua
+
+**Context:** Anonymous link creation, authenticated link creation, login attempts, and redirects each require per-IP or per-user rate limits with `429 Too Many Requests`, `Retry-After`, and `X-RateLimit-*` headers.
+
+**Decision:** Implement a **sliding-window counter** inside a single Redis Lua script (`app/services/rate_limiter.py`). For each request, the script computes a weighted estimate from the previous window counter and the current window counter (`prev * (1 - elapsed/window) + curr`). If `estimated + 1 > limit`, it denies the request without incrementing and computes `Retry-After`; otherwise it atomically increments the current counter with a `2 * window` TTL. Identifiers hash client IPs via `HMAC-SHA256` so raw IPs are not stored even transiently in Redis.
+
+**Trade-offs:**
+- Compared to a fixed-window counter, this eliminates the 2× burst problem at window boundaries.
+- Compared to a sliding-window sorted set (`ZSET`), memory usage is `O(1)` (two integers per identifier) instead of `O(limit)` timestamps.
+- The small approximation error across window boundaries (assuming uniform distribution in the previous window) is a standard, well-understood trade-off used in production API gateways.
+- If Redis is temporarily unreachable, the limiter fails open and logs a warning so legitimate users are not locked out.
+
+
 
 
 
