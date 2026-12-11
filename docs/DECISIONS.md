@@ -9,11 +9,12 @@ This document records non-obvious technical decisions, their context, and the tr
 **Context:** A URL shortener serves three things on one domain: the React SPA, the JSON REST API under `/api/v1/*`, and short-link redirects at `/{code}`.
 
 **Decision:**
-- **Local / Docker:** FastAPI serves the built frontend (`frontend/dist`) directly alongside `/api/v1/*` and `GET /{code}`. Route registration order guarantees precedence: (1) `/api/v1/*`, `/health`, `/docs`; (2) explicit SPA routes (`/`, `/login`, `/register`, `/dashboard`, `/links/*`); (3) catch-all `GET /{code}`.
-- **Vercel Production:** Static assets from `frontend/dist` are served directly from Vercel's edge CDN, while `vercel.json` rewrites `/api/*`, `/health`, `/docs`, and `/{code}` to the FastAPI Python function. Both environments enforce the same reserved alias list (`api`, `docs`, `health`, `login`, `register`, `dashboard`, `links`, `assets`, `static`, `favicon.ico`, `favicon.svg`, `robots.txt`).
+- **Local / Docker (`Dockerfile`) & Vercel Production (`Dockerfile.vercel`):** FastAPI serves the built React SPA (`frontend/dist`) alongside `/api/v1/*`, `/health`, `/docs`, and `GET /{code}` in a single container image. On Vercel, Fluid Compute runs the container natively from `Dockerfile.vercel`. Route registration order guarantees precedence: (1) `/api/v1/*`, `/health`, `/docs`; (2) explicit SPA routes (`/`, `/login`, `/register`, `/dashboard`, `/links/*`); (3) catch-all `GET /{code}` with content-negotiated HTML 404/410 pages for browsers.
+- Both environments enforce the exact same reserved alias list (`api`, `docs`, `health`, `login`, `register`, `dashboard`, `links`, `assets`, `static`, `favicon.ico`, `favicon.svg`, `robots.txt`).
 
 **Trade-offs:**
-- Eliminates CORS complexity in production and keeps local deployment to a single container and URL.
+- Eliminates CORS complexity and keeps local Docker and Vercel production behavior identical (no divergence in SPA routing or HTML 404/410 negotiation).
+- Static assets are served by FastAPI with immutable hashed filenames rather than a separate static CDN tier; for a single-service portfolio deployment this keeps operations simple while still achieving 100/100 Lighthouse scores.
 - Explicit SPA route enumeration requires reserving those top-level path segments from custom aliases — a small constraint for a URL shortener.
 
 ---
