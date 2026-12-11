@@ -25,3 +25,16 @@ This document records non-obvious technical decisions, their context, and the tr
 **Decision:** Normalize `postgres://` / `postgresql://` URLs to `postgresql+asyncpg://`, strip libpq-only query parameters (`sslmode`, `channel_binding`) into `asyncpg` `connect_args`, and disable prepared statement caching (`statement_cache_size=0`) whenever a pooled endpoint or explicit flag is used.
 
 **Trade-offs:** Disabling prepared statement caching trades a small amount of per-query parse overhead for reliable operation behind transaction-mode connection poolers (PgBouncer / Neon).
+
+---
+
+## ADR-003: Authentication — Argon2id & Short-Lived Stateless JWTs
+
+**Context:** Link management and analytics endpoints require user authentication while remaining compatible with stateless horizontal scaling and Vercel Functions.
+
+**Decision:** Hash passwords with Argon2id (`argon2-cffi`) and issue HS256 JWT access tokens with a 15-minute expiry (`JWT_EXPIRE_MINUTES`). On the frontend, keep the access token in memory with a `sessionStorage` fallback so page refreshes preserve the session while closing the tab clears it.
+
+**Trade-offs:**
+- Memory + `sessionStorage` is simpler to deploy and inspect in a single-service architecture than `httpOnly` refresh-cookie rotation + CSRF tokens.
+- The trade-off is higher exposure if an XSS vulnerability exists; we mitigate this via strict Content-Security-Policy headers, React auto-escaping (never using `dangerouslySetInnerHTML`), and a 15-minute token lifetime. In a higher-stakes production system, `httpOnly; Secure; SameSite=Lax` cookies with refresh token rotation would be preferred.
+
