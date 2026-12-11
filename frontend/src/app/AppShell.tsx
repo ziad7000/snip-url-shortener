@@ -33,7 +33,7 @@ export function AppShell() {
               to="/"
               end
               className={({ isActive }) =>
-                `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`
+                `${styles.navLink} ${styles.navLinkPrimary} ${isActive ? styles.navLinkActive : ""}`
               }
             >
               Shorten

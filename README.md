@@ -241,7 +241,7 @@ See [`loadtest/README.md`](loadtest/README.md) for reproduction commands.
 
 ### Build & Test Metrics
 
-- **Landing Route Bundle:** `124.39 kB` JS gzipped (`392.42 kB` raw) + `5.47 kB` CSS gzipped
+- **Landing Route Bundle:** `124.42 kB` JS gzipped (`392.47 kB` raw) + `5.54 kB` CSS gzipped
 - **Lazy Analytics Chart (`ClicksChart`):** `2.02 kB` gzipped (`4.59 kB` raw, zero charting libraries)
 - **Multi-Stage Non-Root Docker Image:** `489 MB`
 - **Test Suite:** **84** backend unit + Testcontainers integration tests (**90%** line coverage), **15** Vitest + React Testing Library tests, and **1** Playwright E2E test running against the full Docker Compose stack on every PR.

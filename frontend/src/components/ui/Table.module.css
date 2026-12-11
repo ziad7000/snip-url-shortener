@@ -2,7 +2,8 @@
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
-  overflow: hidden;
+  overflow-x: auto;
+  max-width: 100%;
 }
 
 .table {
