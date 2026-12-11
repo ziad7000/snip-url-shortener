@@ -4,20 +4,23 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../components/ui";
+import { AuthProvider } from "../auth/AuthContext";
 import { LinkDetailPage } from "./LinkDetailPage";
 
 function renderDetail(code = "gh-demo") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <ToastProvider>
-        <MemoryRouter initialEntries={[`/links/${code}`]}>
-          <Routes>
-            <Route path="/links/:code" element={<LinkDetailPage />} />
-            <Route path="/dashboard" element={<div>Dashboard</div>} />
-          </Routes>
-        </MemoryRouter>
-      </ToastProvider>
+      <AuthProvider>
+        <ToastProvider>
+          <MemoryRouter initialEntries={[`/links/${code}`]}>
+            <Routes>
+              <Route path="/links/:code" element={<LinkDetailPage />} />
+              <Route path="/dashboard" element={<div>Dashboard</div>} />
+            </Routes>
+          </MemoryRouter>
+        </ToastProvider>
+      </AuthProvider>
     </QueryClientProvider>,
   );
 }

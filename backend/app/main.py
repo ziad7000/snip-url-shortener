@@ -34,7 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine, session_factory = create_engine_and_sessionmaker(cfg)
-        redis = create_redis_client(cfg.redis_url)
+        redis = create_redis_client(cfg.effective_redis_url)
         app.state.settings = cfg
         app.state.engine = engine
         app.state.session_factory = session_factory

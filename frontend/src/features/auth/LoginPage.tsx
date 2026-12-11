@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Field, Input } from "../../components/ui";
 import { ApiError } from "../../lib/api";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "../../lib/demo";
 import { useDocumentTitle } from "../../lib/hooks";
 import { useAuth } from "./AuthContext";
 import styles from "./AuthPages.module.css";
@@ -87,6 +88,31 @@ export function LoginPage() {
     }
   };
 
+  const handleDemoSignIn = async () => {
+    setFormError(null);
+    setFieldErrors({});
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    setSubmitting(true);
+    try {
+      await login(DEMO_EMAIL, DEMO_PASSWORD);
+      navigate(nextPath, { replace: true });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.status === 429) {
+          setRetrySeconds(err.retryAfter ?? 60);
+          setFormError("Too many sign-in attempts from this address.");
+        } else {
+          setFormError(err.message);
+        }
+      } else {
+        setFormError("Demo account is currently unavailable. Create an account below instead.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className={styles.page}>
       <section className={styles.panel} aria-labelledby="login-heading">
@@ -155,6 +181,28 @@ export function LoginPage() {
             Sign in
           </Button>
         </form>
+
+        <div className={styles.demoBox}>
+          <div className={styles.demoHeader}>
+            <span className={styles.demoTitle}>Demo account</span>
+            <span className={styles.demoMeta}>Seeded sample data, resets daily</span>
+          </div>
+          <div className={styles.demoCreds}>
+            <code>{DEMO_EMAIL}</code>
+            <span aria-hidden="true">/</span>
+            <code>{DEMO_PASSWORD}</code>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            fullWidth
+            disabled={submitting || retrySeconds > 0}
+            onClick={handleDemoSignIn}
+          >
+            Sign in as demo user
+          </Button>
+        </div>
 
         <p className={styles.footer}>
           New to snip/?{" "}
