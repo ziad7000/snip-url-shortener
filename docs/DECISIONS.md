@@ -108,6 +108,20 @@ This document records non-obvious technical decisions, their context, and the tr
 - The small approximation error across window boundaries (assuming uniform distribution in the previous window) is a standard, well-understood trade-off used in production API gateways.
 - If Redis is temporarily unreachable, the limiter fails open and logs a warning so legitimate users are not locked out.
 
+---
+
+## ADR-009: Hand-Written Lazy SVG Charts vs Recharts
+
+**Context:** The link detail page needs a clicks-over-time line chart matching the warm-paper editorial design system, with custom tooltips, keyboard inspection, and minimal bundle overhead.
+
+**Decision:** Built a bespoke responsive SVG chart (`ClicksChart.tsx`, lazy-loaded via `React.lazy`) paired with an `sr-only` HTML data table for screen readers and keyboard arrow-key navigation across buckets.
+
+**Trade-offs:**
+- Ships in **2.0 kB gzipped** (compared to ~100+ kB gzipped for Recharts + D3 transitive modules), keeping total production bundle size small and Lighthouse performance high.
+- Directly consumes our CSS design tokens (`--accent`, `--border-hairline`, `--ink-muted`) so light and dark themes work automatically with zero chart-theme glue.
+- Trade-off: adding complex chart types (brush zoom, stacked multi-series, log scales) later would take more code than pulling in a full charting library.
+
+
 
 
 
