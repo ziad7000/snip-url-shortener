@@ -17,6 +17,7 @@ from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.security_headers import RequestContextMiddleware
 from app.db.session import create_engine_and_sessionmaker
+from app.modules.auth.router import router as auth_router
 from app.services.redis_client import create_redis_client
 
 logger = logging.getLogger(__name__)
@@ -96,6 +97,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @api_v1.get("/ping", tags=["system"])
     async def ping() -> dict[str, str]:
         return {"status": "ok"}
+
+    api_v1.include_router(auth_router)
 
     app.include_router(api_v1)
 
