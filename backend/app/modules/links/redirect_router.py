@@ -4,7 +4,7 @@ import html
 from datetime import UTC, datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +14,13 @@ from app.core.errors import error_payload
 from app.db.session import get_db_session
 from app.modules.links.models import Link
 from app.services.cache import CachedLink, LinkCache
+from app.services.click_pipeline import make_click_event, record_click_background
+from app.services.client_info import (
+    extract_client_ip,
+    extract_country,
+    extract_referrer,
+    hash_ip,
+)
 
 router = APIRouter(tags=["redirect"])
 
@@ -79,6 +86,7 @@ def _render_status_response(
 async def redirect_short_link(
     code: str,
     request: Request,
+    background_tasks: BackgroundTasks,
     session: AsyncSession = Depends(get_db_session),
 ) -> Response:
     settings: Settings = request.app.state.settings
@@ -147,6 +155,23 @@ async def redirect_short_link(
         )
         response.headers["X-Cache"] = cache_header
         return response
+
+    client_ip = extract_client_ip(request, trust_proxy_headers=settings.trust_proxy_headers)
+    event = make_click_event(
+        link_id=cached_link.id,
+        referrer=extract_referrer(request),
+        user_agent=request.headers.get("user-agent"),
+        country=extract_country(request, settings=settings),
+        ip_hash=hash_ip(client_ip, salt=settings.ip_hash_salt),
+        now=now,
+    )
+    background_tasks.add_task(
+        record_click_background,
+        redis=request.app.state.redis,
+        session_factory=request.app.state.session_factory,
+        event=event,
+        flush_immediately=settings.serverless_flush_on_redirect,
+    )
 
     redirect = RedirectResponse(url=cached_link.target_url, status_code=302)
     redirect.headers["Cache-Control"] = "no-store"
