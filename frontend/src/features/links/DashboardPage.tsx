@@ -30,6 +30,8 @@ import {
   useToast,
 } from "../../components/ui";
 import { ApiError, api } from "../../lib/api";
+import { isDemoEmail } from "../../lib/demo";
+import { useAuth } from "../auth/AuthContext";
 import {
   formatAbsoluteDate,
   formatNumber,
@@ -82,6 +84,8 @@ function linkStatusBadge(link: LinkItem) {
 
 export function DashboardPage() {
   useDocumentTitle("Dashboard | snip/");
+  const { user } = useAuth();
+  const isDemo = isDemoEmail(user?.email);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { notify } = useToast();
@@ -340,6 +344,15 @@ export function DashboardPage() {
           <span>New link</span>
         </Button>
       </div>
+
+      {isDemo && (
+        <aside className={styles.demoBanner} aria-label="Demo workspace notice">
+          <span>
+            <strong>Demo workspace:</strong> seeded sample telemetry that resets daily. Create your
+            own account for private links.
+          </span>
+        </aside>
+      )}
 
       {/* Summary strip */}
       <section className={styles.summaryStrip} aria-label="Account summary">

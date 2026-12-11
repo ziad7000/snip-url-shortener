@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     database_disable_statement_cache: bool = False
 
     redis_url: str = "redis://localhost:6380/0"
+    kv_url: str | None = None
 
     jwt_secret: str = "dev-only-jwt-secret-change-in-production"
     jwt_algorithm: str = "HS256"
@@ -47,6 +48,14 @@ class Settings(BaseSettings):
     rate_limit_login_per_min: int = 10
 
     frontend_dist_dir: str = Field(default="../frontend/dist")
+
+    @property
+    def effective_redis_url(self) -> str:
+        if self.redis_url and self.redis_url != "redis://localhost:6380/0":
+            return self.redis_url
+        if self.kv_url:
+            return self.kv_url
+        return self.redis_url
 
     @property
     def cors_origin_list(self) -> list[str]:

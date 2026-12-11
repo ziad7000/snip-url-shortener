@@ -196,6 +196,11 @@
   min-width: 0;
 }
 
+.targetPreview > span:first-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .targetTruncate {
   min-width: 0;
   overflow: hidden;

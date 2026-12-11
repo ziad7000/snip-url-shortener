@@ -23,6 +23,22 @@
   }
 }
 
+.demoBanner {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-hairline);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-subtle);
+  font-size: var(--text-xs);
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+.demoBanner strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
 .headerCard {
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
@@ -88,6 +104,11 @@
   font-size: var(--text-sm);
   color: var(--ink-secondary);
   min-width: 0;
+}
+
+.destRow > span:first-child {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .destTruncate {

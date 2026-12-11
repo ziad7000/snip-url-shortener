@@ -21,6 +21,8 @@ import {
   useToast,
 } from "../../components/ui";
 import { ApiError, api } from "../../lib/api";
+import { isDemoEmail } from "../../lib/demo";
+import { useAuth } from "../auth/AuthContext";
 import {
   formatAbsoluteDate,
   formatNumber,
@@ -51,6 +53,8 @@ export function LinkDetailPage() {
   const { code = "" } = useParams();
   useDocumentTitle(`${code ? `/${code}` : "Link"} analytics | snip/`);
 
+  const { user } = useAuth();
+  const isDemo = isDemoEmail(user?.email);
   const queryClient = useQueryClient();
   const { notify } = useToast();
 
@@ -193,6 +197,12 @@ export function LinkDetailPage() {
         <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
         <span>Back to dashboard</span>
       </Link>
+
+      {isDemo && (
+        <aside className={styles.demoBanner} aria-label="Demo data notice">
+          <strong>Demo data:</strong> click history below is seeded sample telemetry (resets daily).
+        </aside>
+      )}
 
       {/* Header card */}
       <section className={styles.headerCard} aria-label="Link summary">

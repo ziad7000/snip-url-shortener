@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "fluid": true,
+  "regions": ["iad1"],
+  "crons": [
+    {
+      "path": "/api/v1/internal/daily-maintenance",
+      "schedule": "0 4 * * *"
+    }
+  ]
+}
