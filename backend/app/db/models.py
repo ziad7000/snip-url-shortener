@@ -2,5 +2,6 @@
 
 from app.db.base import Base
 from app.modules.auth.models import User
+from app.modules.links.models import Link
 
-__all__ = ["Base", "User"]
+__all__ = ["Base", "Link", "User"]
