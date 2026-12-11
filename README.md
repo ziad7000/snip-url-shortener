@@ -2,9 +2,9 @@
 
 > A full-stack URL shortener and real-time click analytics platform engineered with **FastAPI**, **React 19**, **TypeScript**, **PostgreSQL**, and **Redis**. Demonstrates cache-aside redirects with negative caching, asynchronous click ingestion via Redis Streams, atomic Lua sliding-window rate limiting, bijective Base62 short-code generation, and a custom zero-library SVG analytics UI — packaged in a single hardened multi-stage container.
 
-[![CI](https://github.com/ziad7000/url-shortener/actions/workflows/ci.yml/badge.svg)](https://github.com/ziad7000/url-shortener/actions/workflows/ci.yml)
-[![Playwright E2E](https://github.com/ziad7000/url-shortener/actions/workflows/e2e.yml/badge.svg)](https://github.com/ziad7000/url-shortener/actions/workflows/e2e.yml)
-[![Live App](https://img.shields.io/badge/Live-url--shortener--byziad.vercel.app-1D4ED8)](https://url-shortener-byziad.vercel.app)
+[![CI](https://github.com/ziad7000/snip-url-shortener/actions/workflows/ci.yml/badge.svg)](https://github.com/ziad7000/snip-url-shortener/actions/workflows/ci.yml)
+[![Playwright E2E](https://github.com/ziad7000/snip-url-shortener/actions/workflows/e2e.yml/badge.svg)](https://github.com/ziad7000/snip-url-shortener/actions/workflows/e2e.yml)
+[![Live App](https://img.shields.io/badge/Live-snip--byziad.vercel.app-C83A1F)](https://snip-byziad.vercel.app)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -17,9 +17,9 @@
 
 ## Live Deployment & Demo Account
 
-- **Live App:** [https://url-shortener-byziad.vercel.app](https://url-shortener-byziad.vercel.app)
-- **Interactive OpenAPI / Swagger UI:** [https://url-shortener-byziad.vercel.app/docs](https://url-shortener-byziad.vercel.app/docs)
-- **Live Health Check:** [https://url-shortener-byziad.vercel.app/health](https://url-shortener-byziad.vercel.app/health)
+- **Live App:** [https://snip-byziad.vercel.app](https://snip-byziad.vercel.app)
+- **Interactive OpenAPI / Swagger UI:** [https://snip-byziad.vercel.app/docs](https://snip-byziad.vercel.app/docs)
+- **Live Health Check:** [https://snip-byziad.vercel.app/health](https://snip-byziad.vercel.app/health)
 
 > **Note:** Deployed on Vercel Fluid Compute (container) backed by free-tier Neon Postgres and Upstash Redis. The first request after an idle period may take a few seconds to wake the container and database.
 
@@ -34,9 +34,9 @@ The demo workspace is clearly marked as seeded sample telemetry and resets daily
 
 ## Screenshots
 
-| Landing Page (Light) | Landing Page (Dark) |
+| Landing Page (Dark — Default) | Landing Page (Light) |
 | --- | --- |
-| ![Landing page in light mode showing shortened URL specimen and QR code](docs/screenshots/landing-light.png) | ![Landing page in dark mode](docs/screenshots/landing-dark.png) |
+| ![Landing page in dark mode showing shortened URL specimen and QR code](docs/screenshots/landing-dark.png) | ![Landing page in light mode](docs/screenshots/landing-light.png) |
 
 | Authenticated Dashboard | Per-Link Click Analytics |
 | --- | --- |
@@ -170,8 +170,8 @@ sequenceDiagram
 ### Run the Full Production Stack Locally
 
 ```bash
-git clone https://github.com/ziad7000/url-shortener.git
-cd url-shortener
+git clone https://github.com/ziad7000/snip-url-shortener.git
+cd snip-url-shortener
 cp .env.example .env
 docker compose up --build
 ```
@@ -199,10 +199,10 @@ docker compose -f docker-compose.dev.yml up -d
 # 2. Backend (terminal 1)
 cd backend
 uv sync
-DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/url_shortener \
+DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/snip \
 REDIS_URL=redis://localhost:6380/0 \
   uv run alembic upgrade head
-DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/url_shortener \
+DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/snip \
 REDIS_URL=redis://localhost:6380/0 \
   uv run uvicorn app.main:app --reload --port 8000
 
@@ -241,7 +241,7 @@ See [`loadtest/README.md`](loadtest/README.md) for reproduction commands.
 
 ### Build & Test Metrics
 
-- **Landing Route Bundle:** `124.37 kB` JS gzipped (`392.32 kB` raw) + `5.40 kB` CSS gzipped
+- **Landing Route Bundle:** `124.39 kB` JS gzipped (`392.42 kB` raw) + `5.47 kB` CSS gzipped
 - **Lazy Analytics Chart (`ClicksChart`):** `2.02 kB` gzipped (`4.59 kB` raw, zero charting libraries)
 - **Multi-Stage Non-Root Docker Image:** `489 MB`
 - **Test Suite:** **84** backend unit + Testcontainers integration tests (**90%** line coverage), **15** Vitest + React Testing Library tests, and **1** Playwright E2E test running against the full Docker Compose stack on every PR.
@@ -250,7 +250,7 @@ See [`loadtest/README.md`](loadtest/README.md) for reproduction commands.
 
 ## API Overview
 
-All JSON endpoints live under `/api/v1` and return consistent `{ "error": { "code", "message" } }` payloads on failure. Full interactive schemas are served at [`/docs`](https://url-shortener-byziad.vercel.app/docs).
+All JSON endpoints live under `/api/v1` and return consistent `{ "error": { "code", "message" } }` payloads on failure. Full interactive schemas are served at [`/docs`](https://snip-byziad.vercel.app/docs).
 
 | Method & Path | Auth | Description |
 | --- | --- | --- |

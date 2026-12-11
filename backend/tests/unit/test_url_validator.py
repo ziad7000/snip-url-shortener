@@ -10,7 +10,10 @@ BASE = "https://short.example.app"
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
-        ("https://github.com/ziad7000/url-shortener", "https://github.com/ziad7000/url-shortener"),
+        (
+            "https://github.com/ziad7000/snip-url-shortener",
+            "https://github.com/ziad7000/snip-url-shortener",
+        ),
         ("HTTP://Example.Org/path?a=1#frag", "http://Example.Org/path?a=1#frag"),
         ("  https://fastapi.tiangolo.com/  ", "https://fastapi.tiangolo.com/"),
     ],

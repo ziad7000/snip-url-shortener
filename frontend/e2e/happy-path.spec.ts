@@ -48,7 +48,7 @@ test("full user journey: shorten, register, create custom link, redirect, analyt
     headers: {
       "User-Agent":
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-      Referer: "https://github.com/ziad7000/url-shortener",
+      Referer: "https://github.com/ziad7000/snip-url-shortener",
       "X-Vercel-IP-Country": "US",
     },
   });
