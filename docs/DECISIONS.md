@@ -77,5 +77,23 @@ This document records non-obvious technical decisions, their context, and the tr
 
 **Trade-offs:** `302` adds a server round-trip on repeat clicks compared to `301`, which is deliberate so analytics remain accurate and target URLs remain editable. Cache invalidation after commit leaves a tiny millisecond window of stale reads under concurrent edit+redirect, which is acceptable for a URL shortener.
 
+---
+
+## ADR-007: Asynchronous Click Recording — Redis Streams, Idempotent Batching, and Vercel Adaptation
+
+**Context:** Recording a click requires parsing the User-Agent, hashing the client IP, inserting a row into `clicks`, and incrementing `links.click_count`. Doing that synchronously inside `GET /{code}` would couple redirect latency to PostgreSQL writes.
+
+**Decision:**
+- After building the `302` response, a FastAPI `BackgroundTask` pushes a compact click event onto a Redis Stream (`clicks:stream` via `XADD`).
+- A single batch writer function, `flush_clicks()`, consumes entries via a Redis consumer group (`XREADGROUP`), filters out any deleted `link_id`s, inserts clicks using `INSERT ... ON CONFLICT (event_id) DO NOTHING RETURNING link_id`, and increments `links.click_count` only for newly inserted rows before `XACK` + `XDEL`.
+- **Three triggers for one writer:**
+  1. **Local / Docker:** a dedicated `worker` container (`python -m app.worker`) loops on `flush_clicks()`.
+  2. **Vercel Serverless:** when `SERVERLESS_FLUSH_ON_REDIRECT=true`, the post-redirect background task acquires a short Redis lock (`SET clicks:flush:lock NX EX 5`) and opportunistically flushes the batch.
+  3. **Safety net:** Vercel Cron calls `POST /api/v1/internal/flush` (protected by `CRON_SECRET`), and analytics read endpoints flush before querying so owners always see up-to-date counts.
+- **Privacy & Graceful Degradation:** Client IPs are never persisted; only `HMAC-SHA256(IP_HASH_SALT, ip)` is stored. If Redis is unavailable, `enqueue_click()` logs a warning and falls back to a direct PostgreSQL insert inside the background task so clicks are not dropped and redirects remain unaffected.
+
+**Trade-offs:** Consumer-group at-least-once delivery combined with `UNIQUE(event_id)` + `ON CONFLICT DO NOTHING` gives effectively exactly-once counting even under retries or worker crashes, at the cost of a slightly wider unique index on `clicks(event_id)`.
+
+
 
 
