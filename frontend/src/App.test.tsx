@@ -6,7 +6,7 @@ describe("App", () => {
     render(<App />);
     expect(screen.getByRole("link", { name: /snip home/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /short links built for speed/i }),
+      screen.getByRole("heading", { name: /short links with fast redirects/i }),
     ).toBeInTheDocument();
   });
 });
