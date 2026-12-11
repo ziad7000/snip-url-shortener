@@ -1,0 +1,10 @@
+# Optional dev override exposing Postgres (5433) and Redis (6380) to the host
+# without colliding with any local Postgres (5432) or Redis (6379) installations.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis
+services:
+  postgres:
+    ports:
+      - "5433:5432"
+  redis:
+    ports:
+      - "6380:6379"
