@@ -25,6 +25,7 @@ from app.modules.links.service import (
     serialize_link,
     update_owned_link,
 )
+from app.services.cache import LinkCache
 
 router = APIRouter(prefix="/links", tags=["links"])
 
@@ -32,6 +33,11 @@ router = APIRouter(prefix="/links", tags=["links"])
 def _base_url(request: Request) -> str:
     settings: Settings = request.app.state.settings
     return settings.base_url
+
+
+def _cache(request: Request) -> LinkCache:
+    settings: Settings = request.app.state.settings
+    return LinkCache(request.app.state.redis, enabled=settings.cache_enabled)
 
 
 @router.post("", response_model=LinkResponse, status_code=status.HTTP_201_CREATED)
@@ -43,6 +49,8 @@ async def create_link_endpoint(
 ) -> LinkResponse:
     base_url = _base_url(request)
     link = await create_link(session, payload=payload, user=user, base_url=base_url)
+    # Clear any negative-cache sentinel in case this alias was probed before creation.
+    await _cache(request).invalidate(link.code)
     return serialize_link(link, base_url=base_url)
 
 
@@ -105,14 +113,17 @@ async def update_link_endpoint(
         payload=payload,
         base_url=base_url,
     )
+    await _cache(request).invalidate(code)
     return serialize_link(link, base_url=base_url)
 
 
 @router.delete("/{code}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_link_endpoint(
     code: str,
+    request: Request,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db_session),
 ) -> Response:
     await delete_owned_link(session, code=code, user=user)
+    await _cache(request).invalidate(code)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
