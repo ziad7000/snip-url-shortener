@@ -48,7 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             logger.info("Application stopped", extra={"code": "shutdown"})
 
     app = FastAPI(
-        title="URL Shortener API",
+        title="snip/ API",
         version="0.1.0",
         description=(
             "Full-stack URL shortener with Redis caching, rate limiting, and click analytics."

@@ -14,11 +14,8 @@ def test_async_database_url_normalizes_neon_postgres_url() -> None:
 
 
 def test_async_database_url_preserves_local_url() -> None:
-    settings = Settings(
-        database_url="postgresql+asyncpg://postgres:postgres@localhost:5433/url_shortener"
-    )
+    settings = Settings(database_url="postgresql+asyncpg://postgres:postgres@localhost:5433/snip")
     assert (
-        settings.async_database_url
-        == "postgresql+asyncpg://postgres:postgres@localhost:5433/url_shortener"
+        settings.async_database_url == "postgresql+asyncpg://postgres:postgres@localhost:5433/snip"
     )
     assert settings.asyncpg_connect_args == {}

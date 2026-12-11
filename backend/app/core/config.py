@@ -15,12 +15,12 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "url-shortener"
+    app_name: str = "snip"
     environment: str = "development"
     base_url: str = "http://localhost:8000"
     log_level: str = "INFO"
 
-    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5433/url_shortener"
+    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5433/snip"
     database_pool_size: int = 5
     database_max_overflow: int = 10
     database_disable_statement_cache: bool = False

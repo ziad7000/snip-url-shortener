@@ -18,11 +18,14 @@ export function AppShell() {
 
       <header className={styles.header}>
         <div className={`container ${styles.headerInner}`}>
-          <Link to="/" className={styles.brand} aria-label="snip home">
-            <span>snip</span>
-            <span className={styles.brandSlash} aria-hidden="true">
-              /
+          <Link to="/" className={styles.brand} aria-label="snip home, by Ziad Islam">
+            <span className={styles.brandWordmark}>
+              <span>snip</span>
+              <span className={styles.brandSlash} aria-hidden="true">
+                /
+              </span>
             </span>
+            <span className={styles.brandByline}>by Ziad Islam</span>
           </Link>
 
           <nav className={styles.nav} aria-label="Primary">

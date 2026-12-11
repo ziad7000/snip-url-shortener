@@ -14,10 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: Production
-      url: https://url-shortener-byziad.vercel.app/
+      url: https://snip-byziad.vercel.app/
     steps:
       - name: Verify Live Vercel Deployment Health
         run: |
-          STATUS=$(curl -sS --fail --retry 6 --retry-delay 5 https://url-shortener-byziad.vercel.app/health)
+          STATUS=$(curl -sS --fail --retry 6 --retry-delay 5 https://snip-byziad.vercel.app/health)
           echo "Health check response: $STATUS"
           echo "$STATUS" | grep -q '"status":"ok"'

@@ -29,7 +29,7 @@ const sampleLink = {
   id: 1,
   code: "gh-demo",
   short_url: "http://localhost:8000/gh-demo",
-  target_url: "https://github.com/ziad7000/url-shortener",
+  target_url: "https://github.com/ziad7000/snip-url-shortener",
   title: "Portfolio Repo",
   user_id: 1,
   created_at: new Date().toISOString(),

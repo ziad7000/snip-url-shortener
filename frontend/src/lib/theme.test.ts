@@ -7,11 +7,11 @@ describe("theme", () => {
     delete document.documentElement.dataset.theme;
   });
 
-  it("defaults to light and respects persisted preference", () => {
-    expect(getInitialTheme()).toBe("light");
-    window.localStorage.setItem("snip_theme", "dark");
+  it("defaults to dark and respects persisted preference", () => {
     expect(getInitialTheme()).toBe("dark");
-    applyTheme("dark");
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    window.localStorage.setItem("snip_theme", "light");
+    expect(getInitialTheme()).toBe("light");
+    applyTheme("light");
+    expect(document.documentElement.dataset.theme).toBe("light");
   });
 });

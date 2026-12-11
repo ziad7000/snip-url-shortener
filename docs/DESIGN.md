@@ -35,9 +35,9 @@ All colors live in `frontend/src/styles/tokens.css` as CSS custom properties. Ev
 | `--status-danger-bg` | `#F8E4E2` | Expired / error background |
 | `--status-danger-ink` | `#962217` | Error / destructive text (contrast 6.9:1) |
 
-### Dark Theme (`[data-theme="dark"]`)
+### Dark Theme (`[data-theme="dark"]`, Default)
 
-The dark theme rebinds the same semantic tokens without changing any component styles, preserving WCAG AA contrast across every surface and chart:
+Dark theme is enabled by default (`<html data-theme="dark">`), with a persisted light-theme toggle in the header. It rebinds the same semantic tokens without changing any component styles, preserving WCAG AA contrast across every surface and chart:
 
 - Canvas `--bg-paper: #141311`, surface `--bg-surface: #1D1B18`, subtle `--bg-subtle: #282520`
 - Ink `--ink-primary: #F3EFE8`, secondary `#C6BFB4`, muted `#9D9589` (6.3:1 on canvas)
