@@ -26,6 +26,7 @@ from app.modules.links.service import (
     update_owned_link,
 )
 from app.services.cache import LinkCache
+from app.services.rate_limiter import client_ip_identifier, enforce_rate_limit
 
 router = APIRouter(prefix="/links", tags=["links"])
 
@@ -44,10 +45,29 @@ def _cache(request: Request) -> LinkCache:
 async def create_link_endpoint(
     payload: LinkCreateRequest,
     request: Request,
+    response: Response,
     user: User | None = Depends(get_optional_current_user),
     session: AsyncSession = Depends(get_db_session),
 ) -> LinkResponse:
-    base_url = _base_url(request)
+    settings: Settings = request.app.state.settings
+    if user is not None:
+        await enforce_rate_limit(
+            request,
+            bucket="links_create_auth",
+            identifier=f"user:{user.id}",
+            limit=settings.rate_limit_create_auth_per_min,
+            response=response,
+        )
+    else:
+        await enforce_rate_limit(
+            request,
+            bucket="links_create_anon",
+            identifier=client_ip_identifier(request, settings),
+            limit=settings.rate_limit_create_anon_per_min,
+            response=response,
+        )
+
+    base_url = settings.base_url
     link = await create_link(session, payload=payload, user=user, base_url=base_url)
     # Clear any negative-cache sentinel in case this alias was probed before creation.
     await _cache(request).invalidate(link.code)
