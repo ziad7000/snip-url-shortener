@@ -38,6 +38,7 @@
   }
 }
 
+.table th.numeric,
 .numeric {
   text-align: right;
   font-family: var(--font-mono);
