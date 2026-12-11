@@ -63,4 +63,19 @@ This document records non-obvious technical decisions, their context, and the tr
 
 **Trade-offs:** Each secondary index adds a small write cost on inserts/updates, which is negligible compared to the read amplification on dashboards and analytics queries.
 
+---
+
+## ADR-006: Redirect Status (302) & Redis Cache-Aside with Negative Caching
+
+**Context:** `GET /{code}` is the highest-QPS path in the system. Redirects must be fast, protect PostgreSQL from brute-force lookups of nonexistent codes, reflect link edits/deletions immediately, and keep click analytics accurate.
+
+**Decision:**
+- Return **`302 Found`** with `Cache-Control: no-store` instead of `301 Moved Permanently`. Browsers cache `301` indefinitely, which would bypass the server on repeat clicks and undercount analytics (and make destination edits invisible to repeat visitors).
+- Store active links in Redis at `link:{code}` with a 1-hour TTL capped at `expires_at - now`. Store unknown codes as a sentinel `"__none__"` for 60 seconds (negative caching) to shield PostgreSQL from repeated 404 probes.
+- Invalidate `link:{code}` after database commit on `PATCH`, `DELETE`, **and `POST`** (clearing any negative-cache sentinel if an alias was probed shortly before creation).
+- Degrade gracefully on Redis errors: log a warning and fall back to PostgreSQL directly so redirects keep working during a Redis outage.
+
+**Trade-offs:** `302` adds a server round-trip on repeat clicks compared to `301`, which is deliberate so analytics remain accurate and target URLs remain editable. Cache invalidation after commit leaves a tiny millisecond window of stale reads under concurrent edit+redirect, which is acceptable for a URL shortener.
+
+
 
