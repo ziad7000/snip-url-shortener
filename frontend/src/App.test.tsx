@@ -2,8 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { App } from "./App";
 
 describe("App", () => {
-  it("renders the heading", () => {
+  it("renders the shell brand and landing heading", () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: /url shortener/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /snip home/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /short links built for speed/i }),
+    ).toBeInTheDocument();
   });
 });
