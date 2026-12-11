@@ -21,6 +21,7 @@ from app.services.client_info import (
     extract_referrer,
     hash_ip,
 )
+from app.services.rate_limiter import client_ip_identifier, enforce_rate_limit
 
 router = APIRouter(tags=["redirect"])
 
@@ -90,6 +91,12 @@ async def redirect_short_link(
     session: AsyncSession = Depends(get_db_session),
 ) -> Response:
     settings: Settings = request.app.state.settings
+    rl_headers = await enforce_rate_limit(
+        request,
+        bucket="redirect",
+        identifier=client_ip_identifier(request, settings),
+        limit=settings.rate_limit_redirect_per_min,
+    )
     cache = LinkCache(request.app.state.redis, enabled=settings.cache_enabled)
 
     cache_header = "BYPASS"
@@ -176,4 +183,6 @@ async def redirect_short_link(
     redirect = RedirectResponse(url=cached_link.target_url, status_code=302)
     redirect.headers["Cache-Control"] = "no-store"
     redirect.headers["X-Cache"] = cache_header
+    for header_name, header_val in rl_headers.items():
+        redirect.headers[header_name] = header_val
     return redirect
