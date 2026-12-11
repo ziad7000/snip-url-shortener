@@ -220,3 +220,46 @@ async def test_analytics_summary_7_day_delta_and_top_links(
     assert data["clicks_prev_7_days"] == 2
     assert data["change_pct"] == 100.0
     assert [t["code"] for t in data["top_links"]] == [l1["code"], l2["code"]]
+
+
+@pytest.mark.asyncio
+async def test_analytics_csv_export_and_formula_guard(client: AsyncClient, app: FastAPI) -> None:
+    alice = await _register(client, "csv@example.org")
+    bob = await _register(client, "other@example.org")
+
+    created = await client.post(
+        "/api/v1/links",
+        headers=alice,
+        json={"target_url": "https://python.org", "custom_alias": "csv-link"},
+    )
+    link_id = created.json()["id"]
+
+    async with app.state.session_factory() as session:
+        session.add(
+            Click(
+                event_id="csv-row-1",
+                link_id=link_id,
+                clicked_at=datetime.now(UTC),
+                referrer="=HYPERLINK(evil)",
+                user_agent="ua",
+                browser="Chrome",
+                os="Mac OS X",
+                device_type="Desktop",
+                country="US",
+                ip_hash="c" * 64,
+            )
+        )
+        await session.commit()
+
+    # Non-owner blocked.
+    assert (
+        await client.get("/api/v1/links/csv-link/analytics.csv", headers=bob)
+    ).status_code == 403
+
+    res = await client.get("/api/v1/links/csv-link/analytics.csv", headers=alice)
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/csv")
+    assert 'filename="snip-csv-link-analytics.csv"' in res.headers["content-disposition"]
+    lines = res.text.strip().splitlines()
+    assert lines[0] == "clicked_at,referrer,browser,os,device_type,country"
+    assert "'=HYPERLINK(evil),Chrome,Mac OS X,Desktop,US" in lines[1]
