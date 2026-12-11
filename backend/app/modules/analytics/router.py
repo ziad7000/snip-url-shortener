@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
@@ -12,7 +12,11 @@ from app.modules.analytics.schemas import (
     AnalyticsSummaryResponse,
     LinkAnalyticsResponse,
 )
-from app.modules.analytics.service import get_link_analytics, get_user_analytics_summary
+from app.modules.analytics.service import (
+    export_link_clicks_csv,
+    get_link_analytics,
+    get_user_analytics_summary,
+)
 from app.modules.auth.dependencies import get_current_user
 from app.modules.auth.models import User
 from app.modules.links.service import get_owned_link
@@ -45,6 +49,38 @@ async def link_analytics_endpoint(
         from_at=from_at,
         to_at=to_at,
         interval=interval,
+    )
+
+
+@router.get("/links/{code}/analytics.csv")
+async def link_analytics_csv_endpoint(
+    code: str,
+    request: Request,
+    from_at: datetime | None = Query(default=None, alias="from"),
+    to_at: datetime | None = Query(default=None, alias="to"),
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+) -> Response:
+    await flush_clicks(
+        request.app.state.redis,
+        request.app.state.session_factory,
+        consumer_name="analytics-export",
+        max_batches=3,
+    )
+    link = await get_owned_link(session, code=code, user=user)
+    csv_text = await export_link_clicks_csv(
+        session,
+        link=link,
+        from_at=from_at,
+        to_at=to_at,
+    )
+    return Response(
+        content=csv_text,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="snip-{link.code}-analytics.csv"',
+            "Cache-Control": "no-store",
+        },
     )
 
 

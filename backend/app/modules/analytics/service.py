@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import io
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import desc, func, or_, select, text
@@ -318,3 +320,57 @@ async def get_user_analytics_summary(
         change_pct=change_pct,
         top_links=top_links,
     )
+
+
+def _csv_safe(value: str | None) -> str:
+    if not value:
+        return ""
+    if value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{value}"
+    return value
+
+
+async def export_link_clicks_csv(
+    session: AsyncSession,
+    *,
+    link: Link,
+    from_at: datetime | None = None,
+    to_at: datetime | None = None,
+) -> str:
+    conditions = [Click.link_id == link.id]
+    if from_at is not None:
+        conditions.append(Click.clicked_at >= _ensure_utc(from_at))
+    if to_at is not None:
+        conditions.append(Click.clicked_at <= _ensure_utc(to_at))
+
+    rows = (
+        await session.execute(
+            select(
+                Click.clicked_at,
+                Click.referrer,
+                Click.browser,
+                Click.os,
+                Click.device_type,
+                Click.country,
+            )
+            .where(*conditions)
+            .order_by(desc(Click.clicked_at))
+            .limit(50_000)
+        )
+    ).all()
+
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(["clicked_at", "referrer", "browser", "os", "device_type", "country"])
+    for clicked_at, referrer, browser, os_name, device_type, country in rows:
+        writer.writerow(
+            [
+                _ensure_utc(clicked_at).isoformat(),
+                _csv_safe(referrer) or "Direct",
+                _csv_safe(browser),
+                _csv_safe(os_name),
+                _csv_safe(device_type),
+                _csv_safe(country),
+            ]
+        )
+    return buf.getvalue()

@@ -1,11 +1,13 @@
-import { ChevronDown, LayoutDashboard, LogOut, User as UserIcon } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Moon, Sun, User as UserIcon } from "lucide-react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Button, Menu } from "../components/ui";
+import { Button, IconButton, Menu } from "../components/ui";
 import { useAuth } from "../features/auth/AuthContext";
+import { useTheme } from "../lib/theme";
 import styles from "./AppShell.module.css";
 
 export function AppShell() {
   const { user, isAuthenticated, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   return (
@@ -33,6 +35,17 @@ export function AppShell() {
             >
               Shorten
             </NavLink>
+
+            <IconButton
+              label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+              onClick={toggleTheme}
+            >
+              {theme === "dark" ? (
+                <Sun size={16} strokeWidth={1.5} aria-hidden="true" />
+              ) : (
+                <Moon size={16} strokeWidth={1.5} aria-hidden="true" />
+              )}
+            </IconButton>
 
             {isAuthenticated && user ? (
               <>

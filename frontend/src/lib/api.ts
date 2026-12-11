@@ -200,5 +200,26 @@ export const api = {
         `/api/v1/links/${encodeURIComponent(code)}/analytics${suffix}`,
       );
     },
+    exportCsv: async (code: string, params: { from?: string; to?: string } = {}): Promise<Blob> => {
+      const qs = new URLSearchParams();
+      if (params.from) qs.set("from", params.from);
+      if (params.to) qs.set("to", params.to);
+      const suffix = qs.toString() ? `?${qs.toString()}` : "";
+      const headers = new Headers({ Accept: "text/csv" });
+      const token = getAccessToken();
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+      const res = await fetch(
+        `/api/v1/links/${encodeURIComponent(code)}/analytics.csv${suffix}`,
+        { headers },
+      );
+      if (!res.ok) {
+        throw new ApiError({
+          status: res.status,
+          code: `HTTP_${res.status}`,
+          message: "Could not export analytics CSV.",
+        });
+      }
+      return res.blob();
+    },
   },
 };

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import {
   ArrowLeft,
+  Download,
   ExternalLink,
   PauseCircle,
   Pencil,
@@ -57,6 +58,7 @@ export function LinkDetailPage() {
   const [interval, setInterval] = useState<AnalyticsInterval>("day");
   const [qrOpen, setQrOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
 
   const rangeBounds = useMemo(() => {
     const preset = PRESETS.find((p) => p.id === range) ?? PRESETS[2]!;
@@ -118,6 +120,32 @@ export function LinkDetailPage() {
       } else if (nextRange === "24h") {
         setInterval("hour");
       }
+    }
+  };
+
+  const handleExportCsv = async () => {
+    setExportingCsv(true);
+    try {
+      const blob = await api.analytics.exportCsv(code, {
+        from: rangeBounds.from,
+        to: rangeBounds.to,
+      });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `snip-${code}-analytics.csv`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+      notify({ message: `Exported CSV for /${code}.` });
+    } catch (err) {
+      notify({
+        tone: "error",
+        message: err instanceof ApiError ? err.message : "Could not export CSV.",
+      });
+    } finally {
+      setExportingCsv(false);
     }
   };
 
@@ -223,6 +251,15 @@ export function LinkDetailPage() {
           <Button variant="secondary" size="sm" onClick={() => setQrOpen(true)}>
             <QrIcon size={15} strokeWidth={1.5} aria-hidden="true" />
             <span>QR</span>
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={exportingCsv}
+            onClick={() => void handleExportCsv()}
+          >
+            <Download size={15} strokeWidth={1.5} aria-hidden="true" />
+            <span>CSV</span>
           </Button>
           <Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
             <Pencil size={15} strokeWidth={1.5} aria-hidden="true" />

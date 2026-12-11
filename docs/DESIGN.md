@@ -35,6 +35,14 @@ All colors live in `frontend/src/styles/tokens.css` as CSS custom properties. Ev
 | `--status-danger-bg` | `#F8E4E2` | Expired / error background |
 | `--status-danger-ink` | `#962217` | Error / destructive text (contrast 6.9:1) |
 
+### Dark Theme (`[data-theme="dark"]`)
+
+The dark theme rebinds the same semantic tokens without changing any component styles, preserving WCAG AA contrast across every surface and chart:
+
+- Canvas `--bg-paper: #141311`, surface `--bg-surface: #1D1B18`, subtle `--bg-subtle: #282520`
+- Ink `--ink-primary: #F3EFE8`, secondary `#C6BFB4`, muted `#9D9589` (6.3:1 on canvas)
+- Accent `--accent: #EE6A4E` with `--accent-ink: #141311` (6.0:1 contrast both on canvas and inside primary buttons)
+
 ## Typography
 
 Two typefaces only, self-hosted via `@fontsource` (zero third-party font requests, strict CSP compatible):
