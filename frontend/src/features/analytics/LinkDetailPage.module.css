@@ -58,11 +58,11 @@
 
 .shortUrl {
   font-family: var(--font-mono);
-  font-size: clamp(1.25rem, 3vw, 1.75rem);
-  line-height: 1.2;
+  font-size: clamp(1.1875rem, 3vw, 1.75rem);
+  line-height: 1.25;
   letter-spacing: -0.02em;
   text-decoration: none;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .origin {
