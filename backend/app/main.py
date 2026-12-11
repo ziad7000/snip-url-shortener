@@ -18,6 +18,7 @@ from app.core.logging import configure_logging
 from app.core.security_headers import RequestContextMiddleware
 from app.db.session import create_engine_and_sessionmaker
 from app.modules.auth.router import router as auth_router
+from app.modules.links.redirect_router import router as redirect_router
 from app.modules.links.router import router as links_router
 from app.services.redis_client import create_redis_client
 
@@ -105,6 +106,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_v1)
 
     _mount_frontend(app, cfg)
+    # Catch-all redirect route must be registered LAST so API and SPA routes win.
+    app.include_router(redirect_router)
     return app
 
 
@@ -147,6 +150,8 @@ def _mount_frontend(app: FastAPI, cfg: Settings) -> None:
         "/dashboard",
         "/dashboard/{rest:path}",
         "/links/{rest:path}",
+        "/not-found",
+        "/expired",
     ):
         app.add_api_route(
             spa_path,
