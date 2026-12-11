@@ -38,3 +38,29 @@ This document records non-obvious technical decisions, their context, and the tr
 - Memory + `sessionStorage` is simpler to deploy and inspect in a single-service architecture than `httpOnly` refresh-cookie rotation + CSRF tokens.
 - The trade-off is higher exposure if an XSS vulnerability exists; we mitigate this via strict Content-Security-Policy headers, React auto-escaping (never using `dangerouslySetInnerHTML`), and a 15-minute token lifetime. In a higher-stakes production system, `httpOnly; Secure; SameSite=Lax` cookies with refresh token rotation would be preferred.
 
+---
+
+## ADR-004: Short Code Generation — Bijective Modular Permutation over Base62
+
+**Context:** Auto-generated short codes must be short, URL-safe, non-sequential (to avoid leaking link creation volume or making links easily enumerable), and collision-free.
+
+**Decision:** Reserve a primary key from PostgreSQL's `links_id_seq` sequence, transform it via `shuffled = (id * P + K) mod 62^7` (where `P` is coprime to `62^7`), and zero-pad the result to 7 Base62 characters (`3.52 trillion` capacity). Because `gcd(P, 62^7) = 1`, the map is a bijection and invertible via modular inverse. Only a rare collision with a pre-existing custom alias triggers a retry with the next sequence ID.
+
+**Trade-offs:**
+- Eliminates random collision checks on every insert and keeps code generation `O(1)`.
+- Slightly leaks that the code length is fixed at 7 characters and depends on PostgreSQL's sequence (though `P` and `K` prevent trivial guessing of sequential IDs). For cryptographically unpredictable links, a 128-bit random token would be required at the expense of longer URLs.
+
+---
+
+## ADR-005: Relational Indexes
+
+**Context:** Queries fall into three hot paths: redirecting by short code, listing a user's links in the dashboard, and aggregating clicks over a date range.
+
+**Decision:**
+- `links(code)` **UNIQUE index**: enforces alias uniqueness at the database layer and backs `O(log N)` point lookups on cache misses (`GET /{code}` and owner CRUD).
+- `links(user_id, created_at)` **composite index**: satisfies the default dashboard query (`WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`) via an index scan without sorting all of a user's rows.
+- `clicks(link_id, clicked_at)` **composite index** (added in Milestone 5): satisfies time-bounded analytics queries (`WHERE link_id = ? AND clicked_at >= ? AND clicked_at < ?`) using an index range scan on a single link's click history.
+
+**Trade-offs:** Each secondary index adds a small write cost on inserts/updates, which is negligible compared to the read amplification on dashboards and analytics queries.
+
+
