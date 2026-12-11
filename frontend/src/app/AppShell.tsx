@@ -18,7 +18,7 @@ export function AppShell() {
 
       <header className={styles.header}>
         <div className={`container ${styles.headerInner}`}>
-          <Link to="/" className={styles.brand} aria-label="snip home, by Ziad Islam">
+          <Link to="/" className={styles.brand} aria-label="Snip home, by Ziad Islam">
             <span className={styles.brandWordmark}>
               <span>snip</span>
               <span className={styles.brandSlash} aria-hidden="true">
@@ -118,7 +118,7 @@ export function AppShell() {
 
       <footer className={styles.footer}>
         <div className={`container ${styles.footerInner}`}>
-          <span>snip/ URL shortener. IPs are hashed with HMAC-SHA256 and never stored raw.</span>
+          <span>Snip URL shortener. IPs are hashed with HMAC-SHA256 and never stored raw.</span>
           <div className={styles.footerLinks}>
             <a href="/docs" className={styles.footerLink}>
               API Docs

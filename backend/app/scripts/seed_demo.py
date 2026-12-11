@@ -35,7 +35,7 @@ DEMO_PASSWORD = "DemoPassword123!"
 _DEMO_LINKS: list[dict[str, Any]] = [
     {
         "code": "snip-repo",
-        "title": "snip/ Source Code on GitHub",
+        "title": "Snip Source Code on GitHub",
         "target_url": "https://github.com/ziad7000/snip-url-shortener",
         "is_active": True,
         "expires_days": None,

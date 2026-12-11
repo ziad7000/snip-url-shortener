@@ -51,7 +51,7 @@ const PRESETS: { id: RangePreset; label: string; defaultInterval: AnalyticsInter
 
 export function LinkDetailPage() {
   const { code = "" } = useParams();
-  useDocumentTitle(`${code ? `/${code}` : "Link"} analytics | snip/`);
+  useDocumentTitle(`${code ? `/${code}` : "Link"} analytics | Snip`);
 
   const { user } = useAuth();
   const isDemo = isDemoEmail(user?.email);

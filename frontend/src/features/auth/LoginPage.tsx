@@ -13,7 +13,7 @@ function safeNextPath(raw: string | null): string {
 }
 
 export function LoginPage() {
-  useDocumentTitle("Sign in | snip/");
+  useDocumentTitle("Sign in | Snip");
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -205,7 +205,7 @@ export function LoginPage() {
         </div>
 
         <p className={styles.footer}>
-          New to snip/?{" "}
+          New to Snip?{" "}
           <Link
             to={`/register${nextPath !== "/dashboard" ? `?next=${encodeURIComponent(nextPath)}` : ""}`}
             className={styles.link}

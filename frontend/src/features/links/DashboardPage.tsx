@@ -83,7 +83,7 @@ function linkStatusBadge(link: LinkItem) {
 }
 
 export function DashboardPage() {
-  useDocumentTitle("Dashboard | snip/");
+  useDocumentTitle("Dashboard | Snip");
   const { user } = useAuth();
   const isDemo = isDemoEmail(user?.email);
   const navigate = useNavigate();

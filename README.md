@@ -1,4 +1,4 @@
-# snip/ — URL Shortener & Click Analytics
+# Snip — URL Shortener & Click Analytics
 
 > A full-stack URL shortener and real-time click analytics platform engineered with **FastAPI**, **React 19**, **TypeScript**, **PostgreSQL**, and **Redis**. Demonstrates cache-aside redirects with negative caching, asynchronous click ingestion via Redis Streams, atomic Lua sliding-window rate limiting, bijective Base62 short-code generation, and a custom zero-library SVG analytics UI — packaged in a single hardened multi-stage container.
 

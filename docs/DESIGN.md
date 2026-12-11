@@ -1,8 +1,8 @@
-# Design System & Visual Direction (`snip/`)
+# Design System & Visual Direction (Snip)
 
 ## Visual Concept
 
-`snip/` is a utilitarian, editorial developer tool modeled after a printed technical reference sheet. Warm paper surfaces, near-black ink, crisp 1px hairlines, and a single vermilion accent keep attention on the two objects that matter: short links and real click data. Short URLs are treated as typographic specimens rather than buried form outputs, rendered large in monospace with muted domain prefixes, full-ink codes, character counts, and an inline QR matrix.
+Snip is a utilitarian, editorial developer tool modeled after a printed technical reference sheet. Warm paper surfaces, near-black ink, crisp 1px hairlines, and a single vermilion accent keep attention on the two objects that matter: short links and real click data. Short URLs are treated as typographic specimens rather than buried form outputs, rendered large in monospace with muted domain prefixes, full-ink codes, character counts, and an inline QR matrix.
 
 > Direction read: developer-tool web app for engineers and technical recruiters, in a utilitarian printed-reference-sheet language, built on IBM Plex Sans + IBM Plex Mono, warm paper (`#F6F4EF`) + near-black ink (`#141414`) + vermilion accent (`#C83A1F`), anchored by the monospace short-link specimen.
 

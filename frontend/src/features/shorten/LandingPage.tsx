@@ -59,7 +59,7 @@ function validateClientUrl(raw: string): string | null {
 }
 
 export function LandingPage() {
-  useDocumentTitle("snip/ | Short links with click analytics");
+  useDocumentTitle("Snip | URL Shortener");
   const { isAuthenticated } = useAuth();
 
   const [urlInput, setUrlInput] = useState("");
@@ -263,7 +263,7 @@ export function LandingPage() {
         </section>
 
         <aside className={styles.ledger} aria-label="Service specification">
-          <h2 className={styles.ledgerTitle}>How snip/ works</h2>
+          <h2 className={styles.ledgerTitle}>How Snip works</h2>
           <dl className={styles.ledgerList}>
             <div className={styles.ledgerRow}>
               <dt>Redirect</dt>

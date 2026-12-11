@@ -14,7 +14,7 @@ export function StatusPage({ kind, code }: LinkStatusPageProps) {
   const copy =
     kind === "expired"
       ? {
-          docTitle: "Link expired | snip/",
+          docTitle: "Link expired | Snip",
           badge: "410 / LINK_EXPIRED",
           heading: "This short link is no longer active.",
           description:
@@ -22,14 +22,14 @@ export function StatusPage({ kind, code }: LinkStatusPageProps) {
         }
       : kind === "not_found"
         ? {
-            docTitle: "Link not found | snip/",
+            docTitle: "Link not found | Snip",
             badge: "404 / LINK_NOT_FOUND",
             heading: "No short link matches this code.",
             description:
               "Double-check the spelling and letter casing of the short code, or create a new link.",
           }
         : {
-            docTitle: "Page not found | snip/",
+            docTitle: "Page not found | Snip",
             badge: "404 / NOT_FOUND",
             heading: "This page does not exist.",
             description:

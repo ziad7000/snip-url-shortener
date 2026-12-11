@@ -12,7 +12,7 @@ function safeNextPath(raw: string | null): string {
 }
 
 export function RegisterPage() {
-  useDocumentTitle("Create account | snip/");
+  useDocumentTitle("Create account | Snip");
   const { register, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
