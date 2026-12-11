@@ -17,6 +17,7 @@ from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.security_headers import RequestContextMiddleware
 from app.db.session import create_engine_and_sessionmaker
+from app.modules.analytics.internal_router import router as internal_router
 from app.modules.auth.router import router as auth_router
 from app.modules.links.redirect_router import router as redirect_router
 from app.modules.links.router import router as links_router
@@ -102,6 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api_v1.include_router(auth_router)
     api_v1.include_router(links_router)
+    api_v1.include_router(internal_router)
 
     app.include_router(api_v1)
 

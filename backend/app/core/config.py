@@ -35,6 +35,7 @@ class Settings(BaseSettings):
 
     cache_enabled: bool = True
     rate_limit_enabled: bool = True
+    serverless_flush_on_redirect: bool = False
     trust_proxy_headers: bool = False
     country_headers: str = "x-vercel-ip-country,cf-ipcountry"
     cors_origins: str = "http://localhost:5173"
