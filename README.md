@@ -34,13 +34,32 @@ The demo workspace is clearly marked as seeded sample telemetry and resets daily
 
 ## Screenshots
 
-| Landing Page (Dark — Default) | Landing Page (Light) |
-| --- | --- |
-| ![Landing page in dark mode showing shortened URL specimen and QR code](docs/screenshots/landing-dark.png) | ![Landing page in light mode](docs/screenshots/landing-light.png) |
-
-| Authenticated Dashboard | Per-Link Click Analytics |
-| --- | --- |
-| ![Dashboard with hairline summary strip, search, filters, and link table](docs/screenshots/dashboard.png) | ![Analytics view with custom SVG time-series curve and 5 breakdown lists](docs/screenshots/analytics.png) |
+<table>
+  <tr>
+    <th width="50%">Landing Page (Dark — Default)</th>
+    <th width="50%">Landing Page (Light)</th>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/landing-dark.png" alt="Landing page in dark mode showing shortened URL specimen and QR code" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/landing-light.png" alt="Landing page in light mode" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <th width="50%">Authenticated Dashboard</th>
+    <th width="50%">Per-Link Click Analytics</th>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/dashboard.png" alt="Dashboard with hairline summary strip, search, filters, and link table" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/analytics.png" alt="Analytics view with custom SVG time-series curve and 5 breakdown lists" width="100%" />
+    </td>
+  </tr>
+</table>
 
 <details>
 <summary>Mobile responsive view (375px)</summary>
