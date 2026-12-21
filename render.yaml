@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: snip-api
+    runtime: docker
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/ping
+    autoDeployTrigger: commit
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: BASE_URL
+        value: https://snip-byziad.vercel.app
+      - key: CORS_ORIGINS
+        value: https://snip-byziad.vercel.app,https://url-shortener-byziad.vercel.app
+      - key: LOG_LEVEL
+        value: INFO
+      - key: CACHE_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: SERVERLESS_FLUSH_ON_REDIRECT
+        value: "true"
+      - key: DATABASE_DISABLE_STATEMENT_CACHE
+        value: "true"
+      - key: COUNTRY_HEADERS
+        value: x-vercel-ip-country,cf-ipcountry
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: IP_HASH_SALT
+        generateValue: true
+      - key: CRON_SECRET
+        sync: false

@@ -17,3 +17,4 @@ export { Skeleton, type SkeletonProps } from "./Skeleton";
 export { TableFrame, tableStyles } from "./Table";
 export { ToastProvider, useToast, type ToastInput } from "./Toast";
 export { Tooltip, type TooltipProps } from "./Tooltip";
+export { WarmupSplash, WARMUP_MESSAGES, type WarmupSplashProps } from "./WarmupSplash";

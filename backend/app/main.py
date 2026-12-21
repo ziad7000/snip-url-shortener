@@ -33,6 +33,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # Both SQLAlchemy async engine and Redis client connect lazily on first use,
+        # so startup finishes immediately and /api/v1/ping never blocks on DB/Redis.
         engine, session_factory = create_engine_and_sessionmaker(cfg)
         redis = create_redis_client(cfg.effective_redis_url)
         app.state.settings = cfg
@@ -57,7 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.add_middleware(RequestContextMiddleware)
-    if cfg.environment == "development" and cfg.cors_origin_list:
+    if cfg.cors_origin_list:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=cfg.cors_origin_list,

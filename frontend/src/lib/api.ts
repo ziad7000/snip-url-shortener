@@ -65,6 +65,23 @@ function isErrorEnvelope(value: unknown): value is ApiErrorEnvelope {
   );
 }
 
+const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
+
+/**
+ * Resolve an API path against optional VITE_API_BASE_URL, falling back to same-origin `/api/v1`.
+ * Accepts either an origin (e.g. "https://snip-api.onrender.com") or an `/api/v1` base URL.
+ */
+export function resolveApiUrl(path: string, baseUrl: string = RAW_API_BASE_URL): string {
+  const normalizedBase = baseUrl.trim().replace(/\/+$/, "");
+  if (!normalizedBase) return path;
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  if (normalizedBase.endsWith("/api/v1") && normalizedPath.startsWith("/api/v1")) {
+    return `${normalizedBase}${normalizedPath.slice("/api/v1".length)}`;
+  }
+  return `${normalizedBase}${normalizedPath}`;
+}
+
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { body, headers: extraHeaders, skipAuthRedirect = false, ...rest } = options;
   const headers = new Headers(extraHeaders);
@@ -80,7 +97,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
 
   let response: Response;
   try {
-    response = await fetch(path, {
+    response = await fetch(resolveApiUrl(path), {
       ...rest,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -209,7 +226,7 @@ export const api = {
       const token = getAccessToken();
       if (token) headers.set("Authorization", `Bearer ${token}`);
       const res = await fetch(
-        `/api/v1/links/${encodeURIComponent(code)}/analytics.csv${suffix}`,
+        resolveApiUrl(`/api/v1/links/${encodeURIComponent(code)}/analytics.csv${suffix}`),
         { headers },
       );
       if (!res.ok) {

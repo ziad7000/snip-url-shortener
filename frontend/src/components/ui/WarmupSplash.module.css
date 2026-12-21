@@ -1,0 +1,154 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  animation: splashEnter 220ms var(--ease-out) both;
+  transition:
+    opacity 280ms var(--ease-out),
+    transform 280ms var(--ease-out);
+  will-change: opacity, transform;
+}
+
+.overlay[data-state="exiting"] {
+  opacity: 0;
+  transform: scale(0.985) translateY(-6px);
+  pointer-events: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-6);
+  max-width: 320px;
+  width: 100%;
+}
+
+.lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: clamp(2.125rem, 6vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ink-primary);
+}
+
+.slash {
+  color: var(--accent);
+}
+
+.byline {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+  color: var(--accent);
+}
+
+.progressTrack {
+  position: relative;
+  width: 168px;
+  height: 2px;
+  border-radius: 999px;
+  background-color: var(--border-hairline);
+  overflow: hidden;
+}
+
+.progressBar {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 42%;
+  border-radius: 999px;
+  background-color: var(--accent);
+  animation: splashGlide 1.5s var(--ease-in-out) infinite;
+}
+
+.messageWrap {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.message {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  animation: messageEnter 260ms var(--ease-out) both;
+}
+
+@keyframes splashEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes splashGlide {
+  0% {
+    transform: translateX(-110%);
+  }
+  50% {
+    transform: translateX(120%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes messageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay {
+    animation: none;
+    transition: opacity 120ms ease;
+    will-change: auto;
+  }
+
+  .overlay[data-state="exiting"] {
+    transform: none;
+  }
+
+  .progressBar {
+    animation: none;
+    width: 100%;
+    opacity: 0.65;
+  }
+
+  .message {
+    animation: none;
+  }
+}

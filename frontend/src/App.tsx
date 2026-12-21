@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ToastProvider } from "./components/ui";
+import { ToastProvider, WarmupSplash } from "./components/ui";
 import { AuthProvider } from "./features/auth/AuthContext";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import { AppRouter } from "./app/router";
@@ -25,6 +25,7 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <AuthProvider>
+            <WarmupSplash />
             <AppRouter />
           </AuthProvider>
         </ToastProvider>

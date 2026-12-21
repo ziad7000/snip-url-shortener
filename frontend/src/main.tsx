@@ -8,7 +8,10 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
+import { applyTheme, getInitialTheme } from "./lib/theme";
 import { App } from "./App";
+
+applyTheme(getInitialTheme());
 
 const rootEl = document.getElementById("root");
 if (!rootEl) {

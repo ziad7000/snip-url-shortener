@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiFetch, registerUnauthorizedHandler } from "./api";
+import { ApiError, apiFetch, registerUnauthorizedHandler, resolveApiUrl } from "./api";
 import { setAccessToken } from "./tokenStorage";
 
 describe("apiFetch", () => {
@@ -69,5 +69,23 @@ describe("apiFetch", () => {
 
     await expect(apiFetch("/api/v1/links")).rejects.toBeInstanceOf(ApiError);
     expect(onUnauth).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("resolveApiUrl", () => {
+  it("falls back to same-origin path when base URL is empty", () => {
+    expect(resolveApiUrl("/api/v1/ping", "")).toBe("/api/v1/ping");
+  });
+
+  it("prepends configured backend origin without double slashes", () => {
+    expect(resolveApiUrl("/api/v1/ping", "https://snip-api.onrender.com/")).toBe(
+      "https://snip-api.onrender.com/api/v1/ping",
+    );
+  });
+
+  it("avoids duplicating /api/v1 when base URL already includes it", () => {
+    expect(resolveApiUrl("/api/v1/links", "https://snip-api.onrender.com/api/v1/")).toBe(
+      "https://snip-api.onrender.com/api/v1/links",
+    );
   });
 });

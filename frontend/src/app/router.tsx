@@ -4,7 +4,6 @@ import { Skeleton } from "../components/ui";
 import { ProtectedRoute } from "../features/auth/ProtectedRoute";
 import { LandingPage } from "../features/shorten/LandingPage";
 import { AppShell } from "./AppShell";
-import { StatusPage } from "./StatusPages";
 
 const LoginPage = lazy(() =>
   import("../features/auth/LoginPage").then((m) => ({ default: m.LoginPage })),
@@ -17,6 +16,9 @@ const DashboardPage = lazy(() =>
 );
 const LinkDetailPage = lazy(() =>
   import("../features/analytics/LinkDetailPage").then((m) => ({ default: m.LinkDetailPage })),
+);
+const StatusPage = lazy(() =>
+  import("./StatusPages").then((m) => ({ default: m.StatusPage })),
 );
 
 function RouteFallback() {
@@ -87,18 +89,30 @@ const router = createBrowserRouter([
       },
       {
         path: "not-found",
-        element: <StatusPage kind="not_found" />,
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <StatusPage kind="not_found" />
+          </Suspense>
+        ),
       },
       {
         path: "expired",
-        element: <StatusPage kind="expired" />,
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <StatusPage kind="expired" />
+          </Suspense>
+        ),
       },
       {
         path: "*",
-        element: serverLinkStatus ? (
-          <StatusPage kind={serverLinkStatus.status} code={serverLinkStatus.code} />
-        ) : (
-          <StatusPage kind="app_not_found" />
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            {serverLinkStatus ? (
+              <StatusPage kind={serverLinkStatus.status} code={serverLinkStatus.code} />
+            ) : (
+              <StatusPage kind="app_not_found" />
+            )}
+          </Suspense>
         ),
       },
     ],
