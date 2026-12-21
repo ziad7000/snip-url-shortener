@@ -12,7 +12,7 @@ describe("WarmupSplash", () => {
     vi.restoreAllMocks();
   });
 
-  it("never renders when /api/v1/ping responds within 350ms (warm-start fast path)", async () => {
+  it("renders immediately on frame 0 and holds for minVisibleMs (800ms) on warm starts before exiting", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ status: "ok" }), {
         status: 200,
@@ -20,18 +20,52 @@ describe("WarmupSplash", () => {
       }),
     );
 
-    render(<WarmupSplash delayMs={350} />);
+    render(<WarmupSplash />);
 
-    // Flush the fast ping promise before 350ms elapses.
+    // Visible on the very first commit with zero homepage flash.
+    const splash = screen.getByRole("status", { name: /preparing snip/i });
+    expect(splash).toBeInTheDocument();
+    expect(splash).toHaveAttribute("data-state", "visible");
+    expect(splash).toHaveTextContent(/snip/i);
+    expect(splash).toHaveTextContent("by Ziad Islam");
+    expect(splash).toHaveTextContent(WARMUP_MESSAGES[0]);
+
+    // Even after a fast 200 OK ping, stays visible until minVisibleMs (800ms) elapses.
     await act(async () => {
       await Promise.resolve();
-      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(400);
     });
+    expect(screen.getByRole("status", { name: /preparing snip/i })).toHaveAttribute(
+      "data-state",
+      "visible",
+    );
 
+    // At 800ms, transitions cleanly to exiting.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(420);
+    });
+    expect(screen.getByRole("status", { name: /preparing snip/i })).toHaveAttribute(
+      "data-state",
+      "exiting",
+    );
+
+    // Remains mounted mid-exit animation (default exitDurationMs is 480ms).
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(screen.getByRole("status", { name: /preparing snip/i })).toHaveAttribute(
+      "data-state",
+      "exiting",
+    );
+
+    // Unmounts cleanly once the exit animation finishes.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
     expect(screen.queryByRole("status", { name: /preparing snip/i })).not.toBeInTheDocument();
   });
 
-  it("shows branded splash after 350ms, cycles friendly messages, retries, and exits smoothly on 200 OK", async () => {
+  it("cycles friendly messages during a cold start, retries after 503, and exits immediately once 200 OK arrives", async () => {
     let resolveSecondPing: ((res: Response) => void) | null = null;
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
@@ -50,22 +84,10 @@ describe("WarmupSplash", () => {
           }),
       );
 
-    render(<WarmupSplash delayMs={350} messageIntervalMs={2400} />);
+    render(<WarmupSplash messageIntervalMs={2400} />);
 
-    // Before 350ms, splash must stay hidden.
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(300);
-    });
-    expect(screen.queryByRole("status", { name: /preparing snip/i })).not.toBeInTheDocument();
-
-    // Past 350ms, branded splash appears with lockup and first message.
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(60);
-    });
     const splash = screen.getByRole("status", { name: /preparing snip/i });
-    expect(splash).toBeInTheDocument();
-    expect(splash).toHaveTextContent(/snip/i);
-    expect(splash).toHaveTextContent("by Ziad Islam");
+    expect(splash).toHaveAttribute("data-state", "visible");
     expect(splash).toHaveTextContent(WARMUP_MESSAGES[0]);
     expect(splash.textContent?.toLowerCase()).not.toMatch(
       /render|container|cold start|database|503/,
@@ -88,7 +110,7 @@ describe("WarmupSplash", () => {
     });
     expect(screen.getByText(WARMUP_MESSAGES[3])).toBeInTheDocument();
 
-    // Backend wakes up -> splash enters exiting state and remains mounted through the 440ms CSS fade.
+    // Backend wakes up after > 800ms -> enters exiting immediately without extra delay.
     await act(async () => {
       resolveSecondPing?.(
         new Response(JSON.stringify({ status: "ok" }), {
@@ -104,23 +126,13 @@ describe("WarmupSplash", () => {
       "exiting",
     );
 
-    // Still mounted mid-animation at 300ms (default exitDurationMs is 480ms).
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(300);
-    });
-    expect(screen.getByRole("status", { name: /preparing snip/i })).toHaveAttribute(
-      "data-state",
-      "exiting",
-    );
-
-    // Unmounts cleanly once the full 480ms buffer completes.
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(200);
+      await vi.advanceTimersByTimeAsync(500);
     });
     expect(screen.queryByRole("status", { name: /preparing snip/i })).not.toBeInTheDocument();
   });
 
-  it("uses the 160ms reduced-motion exit window when prefers-reduced-motion is enabled", async () => {
+  it("skips minVisibleMs and uses the 160ms exit window under prefers-reduced-motion", async () => {
     const matchMediaMock = vi.fn().mockImplementation((query: string) => ({
       matches: query === "(prefers-reduced-motion: reduce)",
       media: query,
@@ -142,12 +154,12 @@ describe("WarmupSplash", () => {
     );
 
     try {
-      render(<WarmupSplash delayMs={350} />);
+      render(<WarmupSplash />);
 
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(400);
-      });
-      expect(screen.getByRole("status", { name: /preparing snip/i })).toBeInTheDocument();
+      expect(screen.getByRole("status", { name: /preparing snip/i })).toHaveAttribute(
+        "data-state",
+        "visible",
+      );
 
       await act(async () => {
         resolvePing?.(
@@ -159,6 +171,7 @@ describe("WarmupSplash", () => {
         await Promise.resolve();
       });
 
+      // Exits immediately (0ms minVisibleMs under reduced motion).
       expect(screen.getByRole("status", { name: /preparing snip/i })).toHaveAttribute(
         "data-state",
         "exiting",
@@ -181,11 +194,8 @@ describe("WarmupSplash", () => {
   it("dismisses automatically after the 45s safety valve if backend stays unreachable", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
 
-    render(<WarmupSplash delayMs={350} maxWaitMs={45_000} />);
+    render(<WarmupSplash maxWaitMs={45_000} />);
 
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(400);
-    });
     expect(screen.getByRole("status", { name: /preparing snip/i })).toBeInTheDocument();
 
     await act(async () => {

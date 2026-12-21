@@ -14,8 +14,10 @@ const ATTEMPT_TIMEOUT_MS = 10_000;
 const REDUCED_MOTION_EXIT_MS = 160;
 
 export interface WarmupSplashProps {
-  /** Threshold before revealing the splash so warm responses stay completely invisible. */
+  /** Optional delay before revealing the splash. Defaults to 0 so it renders immediately on frame 0. */
   delayMs?: number;
+  /** Minimum visible duration on warm starts to prevent jarring flickers (0 under reduced motion). */
+  minVisibleMs?: number;
   /** Maximum hold duration so users are never trapped if the service is unavailable. */
   maxWaitMs?: number;
   /** Interval for cycling friendly status messages while visible. */
@@ -37,15 +39,17 @@ function prefersReducedMotion(): boolean {
 }
 
 export function WarmupSplash({
-  delayMs = 350,
+  delayMs = 0,
+  minVisibleMs = 800,
   maxWaitMs = 45_000,
   messageIntervalMs = 2_400,
   exitDurationMs = 480,
   pingUrl,
 }: WarmupSplashProps) {
-  const [phase, setPhase] = useState<SplashPhase>("pending");
+  const initialPhase: SplashPhase = delayMs <= 0 ? "visible" : "pending";
+  const [phase, setPhase] = useState<SplashPhase>(initialPhase);
   const [messageIndex, setMessageIndex] = useState(0);
-  const phaseRef = useRef<SplashPhase>("pending");
+  const phaseRef = useRef<SplashPhase>(initialPhase);
 
   const setPhaseSync = (next: SplashPhase) => {
     phaseRef.current = next;
@@ -55,11 +59,15 @@ export function WarmupSplash({
   useEffect(() => {
     let active = true;
     const targetUrl = pingUrl ?? resolveApiUrl("/api/v1/ping");
+    let showTimer: number | null = null;
+    let minVisibleTimer: number | null = null;
     let exitTimer: number | null = null;
     let retryTimer: number | null = null;
     let currentAbort: AbortController | null = null;
+    let finishedRequested = false;
+    let shownAt: number | null = phaseRef.current === "visible" ? Date.now() : null;
 
-    const finish = () => {
+    const startExit = () => {
       if (!active) return;
       if (phaseRef.current === "done" || phaseRef.current === "exiting") return;
 
@@ -75,11 +83,36 @@ export function WarmupSplash({
       }, waitMs);
     };
 
-    const showTimer = window.setTimeout(() => {
-      if (active && phaseRef.current === "pending") {
-        setPhaseSync("visible");
+    const finish = () => {
+      if (!active || finishedRequested) return;
+      finishedRequested = true;
+
+      if (phaseRef.current === "pending") {
+        setPhaseSync("done");
+        return;
       }
-    }, delayMs);
+
+      const effectiveMinMs = prefersReducedMotion() ? 0 : minVisibleMs;
+      const elapsed = shownAt !== null ? Date.now() - shownAt : effectiveMinMs;
+      const remaining = Math.max(0, effectiveMinMs - elapsed);
+
+      if (remaining === 0) {
+        startExit();
+      } else {
+        minVisibleTimer = window.setTimeout(() => {
+          startExit();
+        }, remaining);
+      }
+    };
+
+    if (delayMs > 0) {
+      showTimer = window.setTimeout(() => {
+        if (active && !finishedRequested && phaseRef.current === "pending") {
+          shownAt = Date.now();
+          setPhaseSync("visible");
+        }
+      }, delayMs);
+    }
 
     const safetyTimer = window.setTimeout(() => {
       finish();
@@ -91,7 +124,7 @@ export function WarmupSplash({
       });
 
     const isFinished = () =>
-      !active || phaseRef.current === "done" || phaseRef.current === "exiting";
+      !active || finishedRequested || phaseRef.current === "done" || phaseRef.current === "exiting";
 
     const probeLoop = async () => {
       let attempt = 0;
@@ -131,13 +164,14 @@ export function WarmupSplash({
 
     return () => {
       active = false;
-      window.clearTimeout(showTimer);
+      if (showTimer !== null) window.clearTimeout(showTimer);
       window.clearTimeout(safetyTimer);
+      if (minVisibleTimer !== null) window.clearTimeout(minVisibleTimer);
       if (exitTimer !== null) window.clearTimeout(exitTimer);
       if (retryTimer !== null) window.clearTimeout(retryTimer);
       currentAbort?.abort();
     };
-  }, [delayMs, exitDurationMs, maxWaitMs, pingUrl]);
+  }, [delayMs, exitDurationMs, maxWaitMs, minVisibleMs, pingUrl]);
 
   useEffect(() => {
     if (phase !== "visible") return;

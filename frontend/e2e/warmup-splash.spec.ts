@@ -1,8 +1,46 @@
 import { expect, test } from "@playwright/test";
 
-test("shows branded WarmupSplash when /api/v1/ping is delayed and fades out smoothly on 200 OK", async ({
+test("shows branded WarmupSplash from frame 0 at opacity 1 and fades out smoothly once /api/v1/ping succeeds", async ({
   page,
 }) => {
+  // Record the first React commit into #root so we can prove the splash is present
+  // immediately at opacity 1 with zero homepage flash beforehand.
+  await page.addInitScript(() => {
+    const state = {
+      firstCommitHadSplash: false,
+      firstCommitOpacity: null as number | null,
+      recorded: false,
+    };
+    (window as unknown as Record<string, unknown>).__snipSplashProbe = state;
+
+    const observe = () => {
+      const root = document.getElementById("root");
+      if (!root) {
+        window.requestAnimationFrame(observe);
+        return;
+      }
+      const observer = new MutationObserver(() => {
+        if (state.recorded || root.childElementCount === 0) return;
+        const splashEl = root.querySelector<HTMLElement>(
+          '[role="status"][aria-label="Preparing Snip"]',
+        );
+        state.firstCommitHadSplash = Boolean(splashEl);
+        state.firstCommitOpacity = splashEl
+          ? Number.parseFloat(window.getComputedStyle(splashEl).opacity)
+          : null;
+        state.recorded = true;
+        observer.disconnect();
+      });
+      observer.observe(root, { childList: true, subtree: true });
+    };
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", observe, { once: true });
+    } else {
+      observe();
+    }
+  });
+
   let releasePing: (() => void) | null = null;
   const pingGate = new Promise<void>((resolve) => {
     releasePing = resolve;
@@ -21,14 +59,25 @@ test("shows branded WarmupSplash when /api/v1/ping is delayed and fades out smoo
 
   const splash = page.getByRole("status", { name: /preparing snip/i });
   await expect(splash).toBeVisible();
+  await expect(splash).toHaveAttribute("data-state", "visible");
   await expect(splash).toContainText("by Ziad Islam");
   await expect(splash).toContainText("Sharpening your links...");
 
+  // Prove the splash rendered on the very first React commit at opacity 1 (zero flash).
+  const initialProbe = await page.evaluate(
+    () =>
+      (window as unknown as Record<string, unknown>).__snipSplashProbe as {
+        firstCommitHadSplash: boolean;
+        firstCommitOpacity: number | null;
+        recorded: boolean;
+      },
+  );
+  expect(initialProbe.recorded).toBe(true);
+  expect(initialProbe.firstCommitHadSplash).toBe(true);
+  expect(initialProbe.firstCommitOpacity).toBe(1);
+
   const splashText = (await splash.textContent())?.toLowerCase() ?? "";
   expect(splashText).not.toMatch(/render|container|cold start|database|503|502/);
-
-  // Wait for the 220ms enter animation to finish so the overlay starts solidly visible.
-  await page.waitForTimeout(260);
 
   // Sample computed opacity on every animation frame while data-state="exiting" is active.
   const exitSamplesPromise = page.evaluate(() => {
@@ -37,7 +86,9 @@ test("shows branded WarmupSplash when /api/v1/ping is delayed and fades out smoo
       const startedAt = performance.now();
 
       const tick = () => {
-        const el = document.querySelector<HTMLElement>('[role="status"][aria-label="Preparing Snip"]');
+        const el = document.querySelector<HTMLElement>(
+          '[role="status"][aria-label="Preparing Snip"]',
+        );
         if (!el) {
           resolve(samples);
           return;
@@ -48,7 +99,7 @@ test("shows branded WarmupSplash when /api/v1/ping is delayed and fades out smoo
             samples.push(opacity);
           }
         }
-        if (performance.now() - startedAt > 3000) {
+        if (performance.now() - startedAt > 4000) {
           resolve(samples);
           return;
         }
@@ -59,7 +110,7 @@ test("shows branded WarmupSplash when /api/v1/ping is delayed and fades out smoo
     });
   });
 
-  // Release /api/v1/ping -> splash transitions to data-state="exiting" and animates opacity down.
+  // Release /api/v1/ping -> after minVisibleMs (800ms), splash transitions to exiting and fades out.
   releasePing?.();
 
   await expect(splash).toBeHidden({ timeout: 5_000 });
