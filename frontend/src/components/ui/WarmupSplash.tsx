@@ -11,6 +11,7 @@ export const WARMUP_MESSAGES = [
 
 const BACKOFF_STEPS_MS = [800, 1200, 1800, 2500] as const;
 const ATTEMPT_TIMEOUT_MS = 10_000;
+const REDUCED_MOTION_EXIT_MS = 160;
 
 export interface WarmupSplashProps {
   /** Threshold before revealing the splash so warm responses stay completely invisible. */
@@ -39,7 +40,7 @@ export function WarmupSplash({
   delayMs = 350,
   maxWaitMs = 45_000,
   messageIntervalMs = 2_400,
-  exitDurationMs = 280,
+  exitDurationMs = 480,
   pingUrl,
 }: WarmupSplashProps) {
   const [phase, setPhase] = useState<SplashPhase>("pending");
@@ -68,7 +69,7 @@ export function WarmupSplash({
       }
 
       setPhaseSync("exiting");
-      const waitMs = prefersReducedMotion() ? 0 : exitDurationMs;
+      const waitMs = prefersReducedMotion() ? REDUCED_MOTION_EXIT_MS : exitDurationMs;
       exitTimer = window.setTimeout(() => {
         if (active) setPhaseSync("done");
       }, waitMs);

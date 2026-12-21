@@ -8,18 +8,13 @@
   background-color: var(--bg-paper);
   color: var(--ink-primary);
   opacity: 1;
-  transform: scale(1) translateY(0);
-  animation: splashEnter 220ms var(--ease-out) both;
-  transition:
-    opacity 280ms var(--ease-out),
-    transform 280ms var(--ease-out);
-  will-change: opacity, transform;
+  animation: splashEnter 220ms var(--ease-out) backwards;
+  will-change: opacity;
 }
 
 .overlay[data-state="exiting"] {
-  opacity: 0;
-  transform: scale(0.985) translateY(-6px);
   pointer-events: none;
+  animation: splashExit 440ms var(--ease-out) forwards;
 }
 
 .card {
@@ -30,6 +25,11 @@
   gap: var(--space-6);
   max-width: 320px;
   width: 100%;
+  will-change: opacity, transform;
+}
+
+.overlay[data-state="exiting"] .card {
+  animation: splashCardExit 360ms var(--ease-out) forwards;
 }
 
 .lockup {
@@ -108,6 +108,35 @@
   }
 }
 
+@keyframes splashExit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes splashCardExit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.98);
+  }
+}
+
+@keyframes splashExitReduced {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes splashGlide {
   0% {
     transform: translateX(-110%);
@@ -134,11 +163,20 @@
 @media (prefers-reduced-motion: reduce) {
   .overlay {
     animation: none;
-    transition: opacity 120ms ease;
     will-change: auto;
   }
 
   .overlay[data-state="exiting"] {
+    animation: splashExitReduced 150ms ease forwards;
+    animation-duration: 150ms !important;
+  }
+
+  .card {
+    will-change: auto;
+  }
+
+  .overlay[data-state="exiting"] .card {
+    animation: none;
     transform: none;
   }
 
