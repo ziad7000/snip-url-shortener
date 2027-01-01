@@ -1,6 +1,6 @@
 # Snip — URL Shortener & Click Analytics
 
-> A full-stack URL shortener and real-time click analytics platform engineered with **FastAPI**, **React 19**, **TypeScript**, **PostgreSQL**, and **Redis**. Demonstrates cache-aside redirects with negative caching, asynchronous click ingestion via Redis Streams, atomic Lua sliding-window rate limiting, bijective Base62 short-code generation, and a custom zero-library SVG analytics UI — packaged in a single hardened multi-stage container.
+> A full-stack URL shortener and real-time click analytics platform engineered with **FastAPI**, **React 19**, **TypeScript**, **PostgreSQL**, and **Redis**. Demonstrates cache-aside redirects with negative caching, asynchronous click ingestion via Redis Streams, atomic Lua sliding-window rate limiting, bijective Base62 short-code generation, and a custom zero-library SVG analytics UI — deployed with a decoupled **Vercel Edge CDN** static frontend (`fra1`) and **Render** FastAPI Docker backend (`frankfurt`).
 
 [![CI](https://github.com/ziad7000/snip-url-shortener/actions/workflows/ci.yml/badge.svg)](https://github.com/ziad7000/snip-url-shortener/actions/workflows/ci.yml)
 [![Playwright E2E](https://github.com/ziad7000/snip-url-shortener/actions/workflows/e2e.yml/badge.svg)](https://github.com/ziad7000/snip-url-shortener/actions/workflows/e2e.yml)
@@ -17,11 +17,12 @@
 
 ## Live Deployment & Demo Account
 
-- **Live App:** [https://snip-byziad.vercel.app](https://snip-byziad.vercel.app)
+- **Live App (Vercel Edge CDN):** [https://snip-byziad.vercel.app](https://snip-byziad.vercel.app)
+- **Backend API (Render Frankfurt):** [https://snip-api-plz3.onrender.com/api/v1/ping](https://snip-api-plz3.onrender.com/api/v1/ping)
 - **Interactive OpenAPI / Swagger UI:** [https://snip-byziad.vercel.app/docs](https://snip-byziad.vercel.app/docs)
 - **Live Health Check:** [https://snip-byziad.vercel.app/health](https://snip-byziad.vercel.app/health)
 
-> **Note:** Deployed on Vercel Fluid Compute (container) backed by free-tier Neon Postgres and Upstash Redis. The first request after an idle period may take a few seconds to wake the container and database.
+> **Note:** The static Vite React frontend is served directly from Vercel's Edge CDN (`fra1`) with route-level code splitting so `/` renders instantly, while `/api/*`, `/health`, `/docs`, and short-code redirects (`/:code`) proxy cleanly to the FastAPI Docker Web Service on Render (`frankfurt`), backed by Neon Postgres and Upstash Redis. Whenever the free-tier Render backend wakes from sleep, a branded cold-start splash cycles friendly status messages until `/api/v1/ping` returns `200 OK`.
 
 To explore a populated dashboard and 45-day click analytics without registering, use the one-click **Sign in as demo user** button on `/login` or enter:
 
@@ -90,7 +91,7 @@ The demo workspace is clearly marked as seeded sample telemetry and resets daily
 | **Cache, Queue & Rate Limit** | Redis 7 (Upstash in prod) — cache-aside, Streams consumer group, Lua scripts |
 | **Frontend** | React 19, TypeScript (strict), Vite 6, React Router 7, TanStack Query v5, CSS Modules |
 | **Testing & Quality** | pytest + Testcontainers (real Postgres & Redis), Vitest + Testing Library, Playwright E2E, ruff, mypy, ESLint |
-| **Packaging & Ops** | Multi-stage non-root Docker image, Docker Compose, GitHub Actions CI/E2E, k6 load testing, Vercel Fluid Compute |
+| **Packaging & Ops** | Vercel Edge CDN (static Vite SPA + rewrites, `fra1`), Render (`render.yaml` Docker Web Service, `frankfurt`), Docker Compose, GitHub Actions CI/E2E, k6 load testing |
 
 ---
 
@@ -102,25 +103,31 @@ The demo workspace is clearly marked as seeded sample telemetry and resets daily
 flowchart TB
     Browser["Browser / API Client"]
 
-    subgraph App["FastAPI Single-Origin Service (Port 8000 / 8080)"]
+    subgraph Edge["Vercel Edge CDN (fra1 — snip-byziad.vercel.app)"]
         direction TB
-        Middleware["Middleware\n(Request ID, Security Headers / CSP, Rate-Limit Headers)"]
-        SPA["Static React SPA\n(frontend/dist, /, /dashboard, /links/:code)"]
-        API["REST API (/api/v1/*)\n(Auth, Links CRUD, Analytics, CSV Export)"]
+        SPA["Static React SPA + Immutable Assets\n(frontend/dist, /, /login, /register, /dashboard, /links/:code)"]
+        Rewrites["Edge Rewrites\n(/api/*, /health, /docs, /:code -> Render)"]
+    end
+
+    subgraph App["Render FastAPI Docker Web Service (frankfurt)"]
+        direction TB
+        Middleware["Middleware\n(Request ID, CORS, Security Headers / CSP, Rate-Limit Headers)"]
+        API["REST API (/api/v1/*)\n(Ping, Auth, Links CRUD, Analytics, CSV Export)"]
         Redirect["Redirect Handler (GET /{code})\n(302 Found + HTML/JSON 404 & 410)"]
     end
 
-    subgraph Redis["Redis 7 (Cache + Queue + Rate Limit)"]
+    subgraph Redis["Redis 7 (Upstash — Cache + Queue + Rate Limit)"]
         Cache["Link Cache\n(link:{code} TTL + 60s __none__ sentinel)"]
         Limiter["Sliding-Window Rate Limiter\n(Atomic Lua Script)"]
         Stream["Click Event Stream\n(XADD -> clicks:stream)"]
     end
 
-    Worker["Batch Click Flusher\n(Docker worker / Vercel background & daily cron)"]
-    DB[("PostgreSQL 17\nusers, links, clicks\n(composite indexes + Alembic)")]
+    Worker["Click Flusher\n(Background flush on redirect / Docker worker / Vercel daily cron)"]
+    DB[("PostgreSQL 17 (Neon)\nusers, links, clicks\n(composite indexes + Alembic)")]
 
-    Browser -->|HTTP| Middleware
-    Middleware --> SPA
+    Browser -->|Static SPA| SPA
+    Browser -->|API & Short Links| Rewrites
+    Rewrites -->|HTTPS Proxy| Middleware
     Middleware --> API
     Middleware --> Redirect
 
@@ -260,10 +267,10 @@ See [`loadtest/README.md`](loadtest/README.md) for reproduction commands.
 
 ### Build & Test Metrics
 
-- **Landing Route Bundle:** `124.42 kB` JS gzipped (`392.47 kB` raw) + `5.54 kB` CSS gzipped
+- **Landing Route Bundle:** `125.4 kB` JS gzipped (`394.7 kB` raw) + `5.9 kB` CSS gzipped (non-landing routes, QR library, and analytics charts lazy-loaded)
 - **Lazy Analytics Chart (`ClicksChart`):** `2.02 kB` gzipped (`4.59 kB` raw, zero charting libraries)
 - **Multi-Stage Non-Root Docker Image:** `489 MB`
-- **Test Suite:** **84** backend unit + Testcontainers integration tests (**90%** line coverage), **15** Vitest + React Testing Library tests, and **1** Playwright E2E test running against the full Docker Compose stack on every PR.
+- **Test Suite:** **86** backend unit + Testcontainers integration tests, **22** Vitest + React Testing Library tests, and **2** Playwright E2E specs running against the full Docker Compose stack on every PR.
 
 ---
 
@@ -286,6 +293,7 @@ All JSON endpoints live under `/api/v1` and return consistent `{ "error": { "cod
 | `GET /api/v1/links/{code}/analytics.csv` | Bearer | Download formula-safe CSV of clicks in the selected date window |
 | `GET /api/v1/analytics/summary` | Bearer | Account totals, 7-day vs. prior 7-day delta, top 5 links |
 | `GET /{code}` | Public | `302 Found` redirect + async click capture (`404`/`410` negotiated) |
+| `GET /api/v1/ping` | Public | Fast zero-DB liveness ping used by Render health checks and cold-start splash |
 | `GET /health` | Public | Live PostgreSQL + Redis connectivity check |
 
 ---

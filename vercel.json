@@ -1,11 +1,102 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "fluid": true,
-  "regions": ["iad1"],
+  "buildCommand": "npm --prefix frontend ci && npm --prefix frontend run build",
+  "outputDirectory": "frontend/dist",
+  "regions": ["fra1"],
   "crons": [
     {
       "path": "/api/v1/internal/daily-maintenance",
       "schedule": "0 4 * * *"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://snip-api-plz3.onrender.com/api/$1"
+    },
+    {
+      "source": "/health",
+      "destination": "https://snip-api-plz3.onrender.com/health"
+    },
+    {
+      "source": "/docs",
+      "destination": "https://snip-api-plz3.onrender.com/docs"
+    },
+    {
+      "source": "/docs/(.*)",
+      "destination": "https://snip-api-plz3.onrender.com/docs/$1"
+    },
+    {
+      "source": "/redoc",
+      "destination": "https://snip-api-plz3.onrender.com/redoc"
+    },
+    {
+      "source": "/openapi.json",
+      "destination": "https://snip-api-plz3.onrender.com/openapi.json"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/register",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/links/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/not-found",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/expired",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/:code((?!api$|health$|docs$|redoc$|openapi\\.json$|login$|register$|dashboard$|links$|not-found$|expired$|assets$|favicon[^/]*$|robots\\.txt$)[^/]+)",
+      "destination": "https://snip-api-plz3.onrender.com/:code"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }
